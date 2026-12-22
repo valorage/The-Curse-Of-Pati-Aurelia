@@ -97,7 +97,7 @@ export class Player {
   updateAnim(dt, speed, running) {
     const walkW = THREE.MathUtils.clamp(speed / 1.2, 0, 1);
     this.actions.Idle?.setEffectiveWeight(1 - walkW);
-    if (this.actions.Walk) { this.actions.Walk.setEffectiveWeight(walkW); this.actions.Walk.timeScale = Math.max(0.6, speed / 1.9) * (running ? 0.85 : 1); }
+    if (this.actions.Walk) { this.actions.Walk.setEffectiveWeight(walkW); this.actions.Walk.timeScale = Math.min(2.1, Math.max(0.6, speed / 2.6)); }
     this.actions.Wave?.setEffectiveWeight(0);
     this.mixer.update(dt);
     // crouch / run lean layered on top of the clips
