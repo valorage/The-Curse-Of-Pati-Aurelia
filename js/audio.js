@@ -84,5 +84,24 @@ export class GameAudio {
   whisper() { for (let i = 0; i < 4; i++) this.noise(0.4, { type: 'bandpass', freq: 1800 + Math.random() * 1500, q: 6, gain: 0.08, when: i * 0.22, attack: 0.08 }); }
   banish() { this.tone(300, 1.0, { type: 'sawtooth', gain: 0.15, slide: 0.2 }); this.noise(0.8, { type: 'highpass', freq: 1500, gain: 0.2, attack: 0.01 }); }
   scream() { this.noise(1.6, { type: 'bandpass', freq: 1600, q: 1.2, gain: 0.9, attack: 0.01 }); this.tone(880, 1.4, { type: 'sawtooth', gain: 0.4, slide: 0.35 }); this.tone(140, 1.6, { type: 'square', gain: 0.35, slide: 0.5 }); }
+  // light tarantella-style loop for the day service
+  startMusic() {
+    if (!this.ready || this.music) return;
+    const bus = this.ctx.createGain(); bus.gain.value = 0; bus.connect(this.master); bus.gain.linearRampToValueAtTime(0.5, this.ctx.currentTime + 2);
+    const prog = [[57, 60, 64], [62, 65, 69], [64, 68, 71], [57, 60, 64], [60, 64, 67], [65, 69, 72], [64, 68, 71], [64, 68, 71]];
+    const mel = [76, 74, 72, 71, 72, 74, 76, 77, 76, 74, 72, 71, 69, 71, 72, 74, 76, 72, 69, 72, 76, 79, 77, 76, 74, 76, 74, 72, 71, 72, 71, 69];
+    let step = 0;
+    const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+    const id = setInterval(() => {
+      if (this.ctx.state !== 'running') return;
+      const chord = prog[Math.floor(step / 6) % prog.length], beat = step % 6;
+      this.tone(hz(chord[beat % 3] - 12), 0.25, { type: 'triangle', gain: 0.05, out: bus });
+      if (beat === 0) this.tone(hz(chord[0] - 24), 0.5, { type: 'sine', gain: 0.08, out: bus });
+      if (step % 2 === 0) { const n = mel[(step / 2) % mel.length]; this.tone(hz(n), 0.18, { type: 'triangle', gain: 0.045, out: bus }); this.tone(hz(n), 0.14, { type: 'triangle', gain: 0.03, out: bus, when: 0.07 }); }
+      step++;
+    }, 150);
+    this.music = { bus, id };
+  }
+  stopMusic() { if (!this.music) return; const m = this.music; this.music = null; m.bus.gain.linearRampToValueAtTime(0, this.ctx.currentTime + 2); setTimeout(() => clearInterval(m.id), 2200); }
   dawn() { for (const [f, w] of [[392, 0], [494, 0.4], [587, 0.8], [784, 1.3]]) this.tone(f, 3, { type: 'triangle', gain: 0.1, when: w, attack: 0.3 }); }
 }

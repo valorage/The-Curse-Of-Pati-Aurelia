@@ -71,4 +71,24 @@ button.big { font-size: 20px; padding: 14px 30px; border-color: var(--gold); }
 #crosshair { position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; background: rgba(255, 255, 255, .5); border-radius: 50%; }
 #click-lock { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; font: 700 24px "Comic Neue"; background: rgba(0, 0, 0, .45); z-index: 8; cursor: pointer; }
 #pause { background: rgba(0, 0, 0, .6); }
+#labels { position: fixed; inset: 0; pointer-events: none; z-index: 4; overflow: hidden; }
+.tag { position: absolute; left: 0; top: 0; padding: 5px 9px; background: rgba(15, 10, 8, .82); border: 1.5px solid #7a5a2e; border-radius: 8px; font: 700 13px "Comic Neue", sans-serif; color: var(--ink); white-space: nowrap; display: none; }
+.tag.station { border-color: #e8c37e; }
+.pb { display: block; width: 100%; min-width: 90px; height: 5px; background: rgba(255, 255, 255, .15); border-radius: 3px; margin-top: 4px; overflow: hidden; }
+.pb b { display: block; height: 100%; }
+#orders { position: absolute; right: 18px; top: 18px; width: 300px; background: rgba(12, 9, 8, .78); border: 1.5px solid #7a5a2e; border-radius: 10px; padding: 10px 14px; font-size: 14px; }
+#orders h3 { margin: 0 0 6px; font: 700 16px "Cinzel", serif; color: var(--gold); }
+#orders ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+#orders li span { display: block; opacity: .7; font-size: 12px; }
+#orders p { margin: 0; opacity: .7; }
+#wallet { position: absolute; right: 18px; bottom: 20px; text-align: right; font: 700 18px "Comic Neue"; text-shadow: 0 2px 6px #000; }
+#wallet small { display: block; font-size: 13px; opacity: .8; }
+#hud.day .night-only, #hud.night .day-only { display: none !important; }
+#fade { position: fixed; inset: 0; background: #000; z-index: 9; opacity: 0; pointer-events: none; display: flex; align-items: center; justify-content: center; transition: opacity 1.2s; }
+#fade.on { opacity: 1; }
+#fade p { font: 700 24px/1.5 "Comic Neue"; max-width: 700px; text-align: center; padding: 20px; color: var(--ink); }
+.slip { background: #f6efdc; color: #1a1410; border: 3px solid #111; padding: 18px 22px; font: 700 17px/1.7 "Comic Neue"; text-align: left; min-width: 320px; box-shadow: 4px 4px 0 #111; }
+.slip h3 { margin: 0 0 6px; font: 700 22px "Cinzel", serif; }
+.slip .row { display: flex; justify-content: space-between; gap: 24px; }
+.slip .tot { border-top: 2px solid #111; margin-top: 6px; padding-top: 6px; font-size: 20px; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

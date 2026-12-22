@@ -188,7 +188,7 @@ export const STORY = [
     { img: 'p7', cls: 'w6', caps: [['tl', 'Then the sun went down.'], ['br', '…and Pati Aurelia woke up.']], sfx: ['CLICK', 'left:52%;top:12%'] },
   ],
   [
-    { splash: `<h2>Survive the night</h2><p>Something walks these halls after midnight. It vanishes when the sun rises.</p><p style="opacity:.75">12:00 AM → 6:00 AM · ${CONFIG.nightMinutes} minutes</p><button id="comic-start" class="big">Begin the night</button>`, cls: 'w6 tall' },
+    { splash: `<h2>Work the day. Survive the night.</h2><p>Cook and serve the guests until 11 PM. After midnight, something walks these halls. It vanishes when the sun rises, and then you get paid.</p><p style="opacity:.75">11:00 AM → 6:00 AM · ${CONFIG.dayMinutes + CONFIG.nightMinutes} minutes</p><button id="comic-start" class="big">Start the shift</button>`, cls: 'w6 tall' },
   ],
 ];
 

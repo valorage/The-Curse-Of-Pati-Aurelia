@@ -20,6 +20,8 @@
 </head>
 <body>
 <canvas id="view"></canvas>
+<div id="labels"></div>
+<div id="fade"><p id="fade-text"></p></div>
 
 <!-- loading -->
 <section id="loading" class="screen show">
@@ -52,14 +54,13 @@
 <!-- how to play -->
 <section id="howto" class="screen">
   <div class="card">
-    <h2>Surviving the night</h2>
+    <h2>A day at Pati Aurelia</h2>
     <ul>
-      <li><b>WASD</b> move · <b>Mouse</b> look · <b>Shift</b> run (loud) · <b>C</b> crouch (quiet)</li>
-      <li><b>F</b> flashlight · shine it in the entity's face to drive it back</li>
-      <li><b>E</b> hide / pick up batteries · <b>Esc</b> pause</li>
+      <li><b>WASD</b> move · <b>Mouse</b> look · <b>Shift</b> run · <b>C</b> crouch · <b>E</b> interact · <b>Esc</b> pause</li>
     </ul>
-    <p>The night lasts <b id="howto-min">30</b> real minutes, from midnight to 6:00 AM. The entity hunts by sight and by sound: running is loud, crouching is silent, a lit flashlight can be seen from far away. Batteries are scattered around the hotel. Hiding spots buy you time, unless it saw you get in.</p>
-    <p>Fear rises in the dark and when the entity is close. At full fear Leonardo panics and gives himself away.</p>
+    <p><b>By day</b> (<span id="howto-day">20</span> min, 11 AM–11 PM): walk up to seated guests and press <b>E</b> to take their order. Cook each dish at its station in the kitchen (fryer, char grill, stove, griddle, oven or prep island), plate it before it burns, and serve it. You can carry two plates. Fast service earns bigger tips and better ratings; slow service sends guests storming out.</p>
+    <p><b>By night</b> (<span id="howto-min">20</span> min, 12 AM–6 AM): survive. <b>F</b> is your flashlight; shine it in the entity's face to drive it back. It hunts by sight and sound: running is loud, crouching is silent. Grab batteries, hide with <b>E</b>, and hold your breath with <b>Space</b>. Fear rises in the dark; at full fear Leonardo panics.</p>
+    <p>Survive until sunrise to collect your pay: twenty times the usual wage, plus tips.</p>
     <button id="howto-back" class="big">Got it</button>
   </div>
 </section>
@@ -70,11 +71,13 @@
   <div id="msg"></div>
   <div id="prompt"></div>
   <div id="meters">
-    <div class="meter"><label>Flashlight</label><div><i id="m-battery"></i></div></div>
+    <div class="meter night-only"><label>Flashlight</label><div><i id="m-battery"></i></div></div>
     <div class="meter"><label>Stamina</label><div><i id="m-stamina"></i></div></div>
-    <div class="meter fear"><label>Fear</label><div><i id="m-fear"></i></div></div>
+    <div class="meter fear night-only"><label>Fear</label><div><i id="m-fear"></i></div></div>
   </div>
-  <div id="vignette"></div>
+  <div id="orders" class="day-only"></div>
+  <div id="wallet" class="day-only"></div>
+  <div id="vignette" class="night-only"></div>
   <div id="hidden-tag">HIDDEN · hold <b>Space</b> to hold your breath · <b>E</b> to leave</div>
   <div id="crosshair"></div>
 </section>

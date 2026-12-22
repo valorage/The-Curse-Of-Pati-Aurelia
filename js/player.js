@@ -27,7 +27,7 @@ export class Player {
     this.yaw = yaw; this.pitch = -0.12; this.facing = Math.PI + yaw;
     this.stamina = 1; this.battery = 1; this.flashOn = false;
     this.crouch = 0; this.speed = 0; this.noise = 0; this.stepDist = 0; this.exhausted = false;
-    this.hidden = null; this.onGround = true;
+    this.hidden = null; this.onGround = true; this.carrying = 0;
     this.model.visible = true;
     this.light.intensity = 0;
   }
@@ -109,6 +109,12 @@ export class Player {
       add('LeftUpLeg', -1.0 * c); add('RightUpLeg', -1.0 * c); add('LeftLeg', 1.5 * c); add('RightLeg', 1.5 * c); add('LeftFoot', -0.5 * c); add('RightFoot', -0.5 * c);
     }
     if (running) { add('Spine', 0.18); add('Spine1', 0.08); }
+    if (this.carrying) {   // hold the plates out in front
+      b.LeftArm?.quaternion.copy(new THREE.Quaternion().setFromEuler(new THREE.Euler(-1.05, 0, -0.62)));
+      b.RightArm?.quaternion.copy(new THREE.Quaternion().setFromEuler(new THREE.Euler(-1.05, 0, 0.62)));
+      b.LeftForeArm?.quaternion.copy(new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.9, 0, 0.2)));
+      b.RightForeArm?.quaternion.copy(new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.9, 0, -0.2)));
+    }
     this.model.position.copy(this.pos);
     this.model.rotation.set(0, this.facing, 0);
   }

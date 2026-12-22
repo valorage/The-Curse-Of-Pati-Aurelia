@@ -10,6 +10,7 @@ import { World } from './world.js';
 import { Player } from './player.js';
 import { Entity } from './entity.js';
 import { Comic, STORY, buildPage } from './comic.js';
+import { DayService } from './day.js';
 
 const $ = id => document.getElementById(id);
 const F = CONFIG.floorY;
@@ -36,7 +37,8 @@ addEventListener('resize', () => {
 });
 
 const audio = new GameAudio();
-let world, player, entity, comic, assets;
+let world, player, entity, comic, assets, day;
+let phase = 'day';
 let state = 'loading';
 
 // ---------- boot ----------
@@ -52,10 +54,11 @@ let state = 'loading';
     entity.onEvent = e => { if (e === 'chase') flashMsg('It has seen you. RUN!', 2.5); if (e === 'banished') { stats.banished++; flashMsg('The light burns it. It retreats into the dark…', 3); } };
     comic = new Comic(renderer, assets, world, hide => { player.model.visible = !hide; entity.model.visible = false; });
     batteries.init();
+    day = new DayService(scene, assets, world, player, audio, { msg: (t, s) => flashMsg(t, s) });
     $('load-bar').style.width = '100%';
     player.model.visible = false;
     state = 'title'; show('title');
-    $('howto-min').textContent = CONFIG.nightMinutes;
+    $('howto-min').textContent = CONFIG.nightMinutes; $('howto-day').textContent = CONFIG.dayMinutes;
     $('opt-sens').value = settings.sensitivity; $('opt-vol').value = settings.volume; $('opt-glow').checked = settings.glow;
   } catch (e) {
     console.error(e);
@@ -78,7 +81,7 @@ $('opt-sens').oninput = e => { settings.sensitivity = +e.target.value; settings.
 $('opt-vol').oninput = e => { settings.volume = +e.target.value; audio.setVolume(settings.volume); settings.save(); };
 $('opt-glow').onchange = e => { settings.glow = e.target.checked; settings.save(); };
 
-function toTitle() { state = 'title'; audio.stopAmbience(); $('hud').classList.add('hidden'); $('click-lock').classList.add('hidden'); document.exitPointerLock?.(); player.model.visible = false; entity.model.visible = false; world.setNight(); show('title'); }
+function toTitle() { state = 'title'; audio.stopAmbience(); audio.stopMusic(); day?.end(); $('fade').classList.remove('on'); $('hud').classList.add('hidden'); $('click-lock').classList.add('hidden'); document.exitPointerLock?.(); player.model.visible = false; entity.model.visible = false; world.setNight(); show('title'); }
 
 // ---------- comic ----------
 let comicPage = 0, comicSteps = [], comicStep = 0;
@@ -108,7 +111,7 @@ addEventListener('keydown', e => {
   if (state === 'comic' && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); advanceComic(); return; }
   if (state !== 'play') return;
   if (KEYS[e.code]) { input[KEYS[e.code]] = 1; e.preventDefault(); }
-  if (e.code === 'KeyF' && !e.repeat) player.toggleFlash();
+  if (e.code === 'KeyF' && !e.repeat) { if (phase === 'night') player.toggleFlash(); else flashMsg('No need for a flashlight in daylight.', 1.5); }
   if (e.code === 'KeyE' && !e.repeat) interact();
   if (e.code === 'Escape' || e.code === 'KeyP') pause();
 });
@@ -156,7 +159,8 @@ const batteries = {
     g.rotation.z = Math.PI / 2; g.position.copy(p).add(new THREE.Vector3(0, 0.04, 0));
     scene.add(g); return g;
   },
-  reset() { for (const i of this.items) scene.remove(i.mesh); this.items = []; this.respawn = 0; for (let k = 0; k < 6; k++) this.spawn(); },
+  clear() { for (const i of this.items) scene.remove(i.mesh); this.items = []; },
+  reset() { this.clear(); this.respawn = 0; for (let k = 0; k < 6; k++) this.spawn(); },
   spawn() {
     const free = world.batterySpots.filter(s => !this.items.some(i => i.pos.distanceTo(s) < 0.5) && s.distanceTo(player.pos) > 6);
     if (!free.length) return;
@@ -173,27 +177,54 @@ const batteries = {
 };
 
 // ---------- game state ----------
-let elapsed = 0, lastHour = 0, fear = 0, panicT = 0, noiseT = 0, breath = 1, breathOut = false, jumpT = 0, dawnT = 0;
+let elapsed = 0, dayElapsed = 0, closingT = 0, dayEvents = 0, lastHour = 0, fear = 0, panicT = 0, noiseT = 0, breath = 1, breathOut = false, jumpT = 0, dawnT = 0;
 const stats = { batteries: 0, banished: 0 };
 const hideLook = { yaw: 0, pitch: 0 };
 let noises = [];
 
 function startGame() {
-  show(null); state = 'play';
-  $('hud').classList.remove('hidden'); $('click-lock').classList.remove('hidden');
-  world.setNight();
-  player.reset(new THREE.Vector3(0, F, 15.5), 0);
+  show(null); state = 'play'; phase = 'day';
+  $('hud').classList.remove('hidden', 'night'); $('hud').classList.add('day'); $('click-lock').classList.remove('hidden');
+  $('fade').classList.remove('on');
+  world.setDay();
+  player.reset(new THREE.Vector3(0, F, 16.5), 0);
   player.model.visible = true;
-  entity.reset();
-  batteries.reset();
-  elapsed = 0; lastHour = 0; fear = 0; panicT = 0; noiseT = 0; breath = 1; breathOut = false; jumpT = 0; dawnT = 0;
+  entity.reset(); entity.model.visible = false;
+  batteries.clear();
+  day.start();
+  elapsed = 0; dayElapsed = 0; closingT = 0; dayEvents = 0; lastHour = 0; fear = 0; panicT = 0; noiseT = 0; breath = 1; breathOut = false; jumpT = 0; dawnT = 0;
   stats.batteries = 0; stats.banished = 0;
-  audio.init(settings.volume); audio.resume(); audio.startAmbience();
-  flashMsg('12:00 AM. The last guest has gone home. Stay alive until sunrise.', 5);
-  setTimeout(() => { if (state === 'play') flashMsg('F: flashlight · Shift: run · C: crouch · E: hide', 5); }, 5500);
+  audio.init(settings.volume); audio.resume(); audio.stopAmbience(); audio.startMusic();
+  flashMsg('11:00 AM. Pati Aurelia opens its doors. Take orders, cook, and serve!', 5);
+  setTimeout(() => { if (state === 'play' && phase === 'day') flashMsg('Walk up to seated guests and press E. The kitchen is through the door on the left.', 6); }, 5500);
+}
+
+// 11 PM: the last guest leaves and the night begins
+function beginClosing() {
+  state = 'closing'; closingT = 0;
+  day.end(); audio.stopMusic();
+  $('fade-text').innerHTML = '11:00 PM. The last guest leaves.<br>The boss locks the front door from the outside.<br><br><i>“Don’t leave before sunrise, Leonardo. Whatever you hear.”</i>';
+  $('fade').classList.add('on');
+}
+function closing(dt) {
+  closingT += dt;
+  if (closingT > 6 && phase === 'day') {
+    phase = 'night'; state = 'play';
+    $('hud').classList.remove('day'); $('hud').classList.add('night');
+    world.setNight();
+    player.reset(new THREE.Vector3(0, F, 15.5), 0);
+    entity.reset();
+    batteries.reset();
+    elapsed = 0; lastHour = 0; fear = 0;
+    audio.startAmbience();
+    $('fade').classList.remove('on');
+    flashMsg('12:00 AM. The lights die down. Survive until sunrise.', 5);
+    setTimeout(() => { if (state === 'play' && phase === 'night') flashMsg('F: flashlight · Shift: run · C: crouch · E: hide', 5); }, 5500);
+  }
 }
 
 function interact() {
+  if (phase === 'day') { day.interact(player.pos); return; }
   if (player.hidden) { leaveHide(); return; }
   const b = batteries.near(player.pos);
   if (b) { batteries.take(b); player.battery = Math.min(1, player.battery + 0.4); stats.batteries++; audio.pickup(); flashMsg('Battery +40%', 1.5); return; }
@@ -220,12 +251,42 @@ function loop() {
   if (state === 'play') tick(dt);
   else if (state === 'jumpscare') jumpscare(dt);
   else if (state === 'dawn') dawn(dt);
+  else if (state === 'closing') closing(dt);
   else if (state === 'title' || state === 'gameover') { titleT += dt * 0.05; camera.position.set(Math.sin(titleT) * 9, F + 2.6, 9 + Math.cos(titleT) * 6); camera.lookAt(0, F + 3.5, -2); }
   if (state !== 'comic' && state !== 'victory' && state !== 'loading') draw();
 }
 requestAnimationFrame(loop);
 
-function tick(dt) {
+function tick(dt) { if (phase === 'day') dayTick(dt); else nightTick(dt); }
+
+function dayClock(p) {
+  const mins = Math.floor((11 + p * 12) * 60), h24 = Math.floor(mins / 60) % 24, m = mins % 60;
+  const h = h24 % 12 === 0 ? 12 : h24 % 12;
+  return `${h}:${String(m).padStart(2, '0')} ${h24 < 12 ? 'AM' : 'PM'}`;
+}
+function dayTick(dt) {
+  dayElapsed += dt;
+  const p = Math.min(1, dayElapsed / (CONFIG.dayMinutes * 60)), hour = 11 + p * 12;
+  const events = [[12.5, 'Lunch rush! The tables are filling up.'], [15, 'The afternoon lull. Catch your breath.'], [19, 'Dinner service! Busiest hours of the day.'], [22, '10:00 PM. Last orders.']];
+  if (dayEvents < events.length && hour >= events[dayEvents][0]) { flashMsg(events[dayEvents][1], 4); audio.tone(988, 0.3, { type: 'triangle', gain: 0.08 }); dayEvents++; }
+  if (p >= 1) { beginClosing(); return; }
+  player.update(dt, input, camera);
+  player.placeCamera(camera, dt);
+  day.update(dt, p, camera);
+  audio.setListener(camera);
+  $('clock-time').textContent = dayClock(p);
+  $('night-bar').style.width = `${p * 100}%`;
+  $('m-stamina').style.width = `${player.stamina * 100}%`;
+  $('m-stamina').style.background = player.exhausted ? '#7a5a2e' : '';
+  $('orders').innerHTML = day.ordersHTML();
+  const r = day.rating;
+  $('wallet').innerHTML = `Tips: €${day.tips}<small>${day.served} served · ${day.angry} walked out${r ? ` · ${'★'.repeat(Math.round(r))}${'☆'.repeat(5 - Math.round(r))}` : ''}</small>`;
+  $('prompt').textContent = day.prompt(player.pos);
+  $('hidden-tag').style.display = 'none'; $('crosshair').style.display = 'block';
+  msgTimer -= dt; if (msgTimer <= 0) $('msg').classList.remove('show');
+}
+
+function nightTick(dt) {
   elapsed += dt;
   const progress = Math.min(1, elapsed / (CONFIG.nightMinutes * 60));
   // hours
@@ -315,7 +376,7 @@ function jumpscare(dt) {
   if (jumpT > 1.7) {
     camera.fov = 62; camera.updateProjectionMatrix();
     state = 'gameover'; entity.model.visible = false; player.model.visible = false;
-    $('go-text').textContent = `The entity claimed Chef Leonardo at ${caughtAt}. Batteries found: ${stats.batteries}. Times you drove it back: ${stats.banished}.`;
+    $('go-text').textContent = `The entity claimed Chef Leonardo at ${caughtAt}. The day's tips (€${day.tips}) and twenty times the wage stay in the boss's drawer. No one collects pay from the dark.`;
     show('gameover');
   }
 }
@@ -331,11 +392,21 @@ function dawn(dt) {
   if (!player.hidden) player.placeCamera(camera, dt);
   if (dawnT > 7) {
     state = 'victory'; audio.stopAmbience(); $('hud').classList.add('hidden'); document.exitPointerLock?.();
-    const v = comic.renderVictory();
+    const v = { ...comic.renderVictory(), p5: comic.images?.p5 || comic.render().p5 };
+    const P = CONFIG.pay, wage = P.usualDaily * P.multiplier, bonus = day.rating >= 4 ? P.ratingBonus : 0, tips = day.tips, total = wage + bonus + tips;
+    const debtLeft = Math.max(0, P.debt - total);
+    const fmt = n => '€' + n.toLocaleString('en-US');
     const pages = [
       { img: 'v1', cls: 'w6', caps: [['tl', '6:00 AM. The first light touched the marble.'], ['br', 'The thing in the dark was gone. For now.']] },
-      { img: 'v2', cls: 'w3 tall', bubbles: [['', 'left:6%;top:6%', 'Mamma mia… I’m still alive!']] },
-      { splash: `<h2>Night one survived</h2><p>Batteries found: ${stats.batteries} · Times you drove it back: ${stats.banished}</p><p>The breakfast guests will arrive at nine. And tonight… the sun will set again.</p><p style="font-family:Bangers;font-size:28px;letter-spacing:.06em">To be continued…</p>`, cls: 'w3 tall' },
+      { img: 'p5', cls: 'w3 tall', bubbles: [['', 'left:5%;top:5%', 'As promised, Leonardo. Twenty times the usual rate.'], ['right', 'right:5%;top:38%', 'Grazie, signore… I’m still alive. Barely.'], ['', 'left:5%;bottom:7%', 'Most of them don’t make it to payday. See you at eleven.']] },
+      { splash: `<div class="slip"><h3>Pati Aurelia · Pay slip</h3>
+        <div class="row"><span>Daily wage (${fmt(P.usualDaily)} × ${P.multiplier})</span><span>${fmt(wage)}</span></div>
+        <div class="row"><span>Tips (${day.served} guests served)</span><span>${fmt(tips)}</span></div>
+        <div class="row"><span>Service bonus ${day.rating >= 4 ? '(4★ or better)' : '(needs 4★)'}</span><span>${fmt(bonus)}</span></div>
+        <div class="row tot"><span>Paid to Leonardo</span><span>${fmt(total)}</span></div>
+        <div class="row"><span>Debt remaining</span><span>${fmt(debtLeft)} of ${fmt(P.debt)}</span></div></div>
+        <p style="margin-top:10px">Rating ${day.rating ? day.rating.toFixed(1) + '★' : '–'} · ${day.angry} walked out · driven back the entity ${stats.banished}×</p>
+        <p style="font-family:Bangers;font-size:26px;letter-spacing:.06em">Day one is over. To be continued…</p>`, cls: 'w3 tall' },
     ];
     const steps = buildPage($('victory-page'), pages, v);
     show('victory');
@@ -347,10 +418,11 @@ function dawn(dt) {
 // test hooks (used by automated browser tests; harmless in play)
 window.__game = {
   get state() { return state; }, startGame, startComic,
-  setProgress(p) { elapsed = p * CONFIG.nightMinutes * 60; },
+  get phase() { return phase; }, get day() { return day; },
+  setProgress(p) { if (phase === 'day') dayElapsed = p * CONFIG.dayMinutes * 60; else elapsed = p * CONFIG.nightMinutes * 60; },
   get player() { return player; }, get entity() { return entity; }, get world() { return world; }, camera, draw,
   advanceComic, enterHide: i => enterHide(world.hideSpots[i]), interact,
   // run the simulation without rendering (for headless tests)
-  simulate(seconds, keys = {}) { Object.assign(input, keys); const n = Math.round(seconds / 0.05); for (let i = 0; i < n; i++) { if (state === 'play') tick(0.05); else if (state === 'jumpscare') jumpscare(0.05); else if (state === 'dawn') dawn(0.05); else break; } for (const k in keys) input[k] = 0; return state; },
+  simulate(seconds, keys = {}) { Object.assign(input, keys); const n = Math.round(seconds / 0.05); for (let i = 0; i < n; i++) { if (state === 'play') tick(0.05); else if (state === 'jumpscare') jumpscare(0.05); else if (state === 'dawn') dawn(0.05); else if (state === 'closing') closing(0.05); else break; } for (const k in keys) input[k] = 0; return state; },
   get fear() { return fear; }, stats,
 };
