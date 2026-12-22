@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Curse of Pati Aurelia</title>
+<meta name="description" content="A browser survival-horror game. Chef Leonardo took a job at the Pati Aurelia hotel for twenty times the usual pay. Now he must survive the night.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:wght@400;700&family=Cinzel:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+    "three-mesh-bvh": "https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.8.3/build/index.module.js"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="view"></canvas>
+
+<!-- loading -->
+<section id="loading" class="screen show">
+  <h1 class="title">The Curse of<br><span>Pati Aurelia</span></h1>
+  <div class="bar"><i id="load-bar"></i></div>
+  <p id="load-text">Opening the doors…</p>
+</section>
+
+<!-- title -->
+<section id="title" class="screen">
+  <h1 class="title">The Curse of<br><span>Pati Aurelia</span></h1>
+  <p class="tag">One night. One chef. Something that hates the dark less than you do.</p>
+  <div class="menu">
+    <button id="btn-story" class="big">Begin</button>
+    <button id="btn-skip">Skip the story</button>
+    <button id="btn-howto">How to play</button>
+  </div>
+  <p class="small">Best with headphones, a keyboard and a mouse.</p>
+</section>
+
+<!-- comic -->
+<section id="comic" class="screen">
+  <div id="page" class="page"></div>
+  <div class="comic-nav">
+    <button id="comic-skip">Skip</button>
+    <span id="comic-hint">Click or press Space to continue</span>
+  </div>
+</section>
+
+<!-- how to play -->
+<section id="howto" class="screen">
+  <div class="card">
+    <h2>Surviving the night</h2>
+    <ul>
+      <li><b>WASD</b> move · <b>Mouse</b> look · <b>Shift</b> run (loud) · <b>C</b> crouch (quiet)</li>
+      <li><b>F</b> flashlight · shine it in the entity's face to drive it back</li>
+      <li><b>E</b> hide / pick up batteries · <b>Esc</b> pause</li>
+    </ul>
+    <p>The night lasts <b id="howto-min">30</b> real minutes, from midnight to 6:00 AM. The entity hunts by sight and by sound: running is loud, crouching is silent, a lit flashlight can be seen from far away. Batteries are scattered around the hotel. Hiding spots buy you time, unless it saw you get in.</p>
+    <p>Fear rises in the dark and when the entity is close. At full fear Leonardo panics and gives himself away.</p>
+    <button id="howto-back" class="big">Got it</button>
+  </div>
+</section>
+
+<!-- HUD -->
+<section id="hud" class="hidden">
+  <div id="clock"><span id="clock-time">12:00 AM</span><div class="night"><i id="night-bar"></i></div></div>
+  <div id="msg"></div>
+  <div id="prompt"></div>
+  <div id="meters">
+    <div class="meter"><label>Flashlight</label><div><i id="m-battery"></i></div></div>
+    <div class="meter"><label>Stamina</label><div><i id="m-stamina"></i></div></div>
+    <div class="meter fear"><label>Fear</label><div><i id="m-fear"></i></div></div>
+  </div>
+  <div id="vignette"></div>
+  <div id="hidden-tag">HIDDEN · hold <b>Space</b> to hold your breath · <b>E</b> to leave</div>
+  <div id="crosshair"></div>
+</section>
+
+<!-- pause -->
+<section id="pause" class="screen">
+  <div class="card">
+    <h2>Paused</h2>
+    <label class="row">Mouse sensitivity <input id="opt-sens" type="range" min="0.3" max="3" step="0.1" value="1"></label>
+    <label class="row">Volume <input id="opt-vol" type="range" min="0" max="1" step="0.05" value="0.8"></label>
+    <label class="row">Glow effects <input id="opt-glow" type="checkbox" checked></label>
+    <button id="btn-resume" class="big">Resume</button>
+    <button id="btn-quit">Quit to title</button>
+  </div>
+</section>
+
+<!-- end screens -->
+<section id="gameover" class="screen">
+  <h1 class="title red">It found you</h1>
+  <p id="go-text" class="tag"></p>
+  <div class="menu"><button id="btn-retry" class="big">Try the night again</button><button id="btn-title">Title</button></div>
+</section>
+<section id="victory" class="screen">
+  <div id="victory-page" class="page"></div>
+  <div class="menu"><button id="btn-again" class="big">Play again</button><button id="btn-title2">Title</button></div>
+</section>
+
+<div id="click-lock" class="hidden">Click to take control</div>
+<noscript><p style="color:#fff;text-align:center;margin-top:40vh">This game needs JavaScript and WebGL.</p></noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
