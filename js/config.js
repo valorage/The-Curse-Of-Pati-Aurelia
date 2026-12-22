@@ -11,7 +11,7 @@ export const CONFIG = {
   pay: { usualDaily: 90, multiplier: 20, ratingBonus: 300, debt: 48000 },
   debug: q.get('debug') === '1',
   floorY: 0.9,                           // finished floor level inside the hotel
-  player: { walk: 3.0, run: 5.8, crouch: 1.6, radius: 0.3, height: 1.7, staminaSeconds: 7 },
+  player: { walk: 4.0, run: 6.0, crouch: 1.6, radius: 0.3, height: 1.7, staminaSeconds: 7 },
   flashlight: { drainPerSecond: 1 / 7, range: 16, angle: Math.PI / 7 },   // % per second, as a 0..1 fraction ×100 in UI
   entity: { roam: 1.8, investigate: 3.0, chase: 4.6, catchDistance: 1.05, sight: 15, stunSeconds: 1.2 },
 };
