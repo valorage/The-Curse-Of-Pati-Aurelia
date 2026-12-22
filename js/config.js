@@ -1,0 +1,22 @@
+// Game-wide settings. URL overrides make testing easier:
+//   ?minutes=2   -> a 2-minute night instead of 30
+//   ?debug=1     -> show the entity's state in the console
+const q = new URLSearchParams(location.search);
+const num = (k, d) => { const v = parseFloat(q.get(k)); return Number.isFinite(v) && v > 0 ? v : d; };
+
+export const CONFIG = {
+  nightMinutes: num('minutes', 30),      // one night = 30 real minutes (12:00 AM -> 6:00 AM)
+  debug: q.get('debug') === '1',
+  floorY: 0.9,                           // finished floor level inside the hotel
+  player: { walk: 1.9, run: 4.1, crouch: 1.0, radius: 0.3, height: 1.7, staminaSeconds: 6 },
+  flashlight: { drainPerSecond: 1 / 7, range: 16, angle: Math.PI / 7 },   // % per second, as a 0..1 fraction ×100 in UI
+  entity: { roam: 1.5, investigate: 2.3, chase: 3.3, catchDistance: 1.05, sight: 15, stunSeconds: 1.2 },
+};
+
+const store = (() => { try { return window.localStorage; } catch { return null; } })();
+export const settings = {
+  sensitivity: parseFloat(store?.getItem('pa.sens') ?? '1') || 1,
+  volume: parseFloat(store?.getItem('pa.vol') ?? '0.8'),
+  glow: (store?.getItem('pa.glow') ?? '1') === '1',
+  save() { try { store?.setItem('pa.sens', this.sensitivity); store?.setItem('pa.vol', this.volume); store?.setItem('pa.glow', this.glow ? '1' : '0'); } catch { /* storage unavailable */ } },
+};
