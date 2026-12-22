@@ -60,21 +60,26 @@
     </ul>
     <p><b>By day</b> (<span id="howto-day">20</span> min, 11 AM–11 PM): walk up to seated guests and press <b>E</b> to take their order. Cook each dish at its station in the kitchen (fryer, char grill, stove, griddle, oven or prep island), plate it before it burns, and serve it. You can carry two plates. Fast service earns bigger tips and better ratings; slow service sends guests storming out.</p>
     <p><b>By night</b> (<span id="howto-min">20</span> min, 12 AM–6 AM): survive. <b>F</b> is your flashlight; shine it in the entity's face to drive it back. It hunts by sight and sound: running is loud, crouching is silent. Grab batteries, hide with <b>E</b>, and hold your breath with <b>Space</b>. Fear rises in the dark; at full fear Leonardo panics.</p>
+    <p><b>The map</b> (top right) shows every room. By day it colours tables by what guests need (yellow: ready to order, orange: waiting for food, green: eating) and shows which kitchen station is cooking or ready. At night it marks hiding spots (H) and batteries, and shows the entity whenever you can see it. Press <b>M</b> for the full map.</p>
     <p>Survive until sunrise to collect your pay: twenty times the usual wage, plus tips.</p>
     <button id="howto-back" class="big">Got it</button>
   </div>
 </section>
 
 <!-- HUD -->
+<section id="bigmap" class="hidden"><div class="card"><h2>Pati Aurelia <small id="bigmap-sub"></small></h2><canvas id="bigmap-c"></canvas><div id="bigmap-legend" class="legend"></div><p class="close">Press <b>M</b> or <b>Esc</b> to close</p></div></section>
 <section id="hud" class="hidden">
-  <div id="clock"><span id="clock-time">12:00 AM</span><div class="night"><i id="night-bar"></i></div></div>
+  <div id="clock"><span id="clock-time">12:00 AM</span><div class="timebar"><i id="night-bar"></i></div></div>
   <div id="msg"></div>
   <div id="prompt"></div>
   <div id="meters">
-    <div class="meter night-only"><label>Flashlight</label><div><i id="m-battery"></i></div></div>
-    <div class="meter"><label>Stamina</label><div><i id="m-stamina"></i></div></div>
-    <div class="meter fear night-only"><label>Fear</label><div><i id="m-fear"></i></div></div>
+    <div class="meter night-only"><label>Flashlight</label><div><i id="m-battery"></i></div><b id="v-battery"></b></div>
+    <div class="meter"><label>Stamina</label><div><i id="m-stamina"></i></div><b id="v-stamina"></b></div>
+    <div class="meter fear night-only"><label>Fear</label><div><i id="m-fear"></i></div><b id="v-fear"></b></div>
   </div>
+  <div id="mapbox"><canvas id="minimap"></canvas><span class="hint">M · full map</span></div>
+  <div id="intel" class="night-only"></div>
+  <div id="keys"></div>
   <div id="orders" class="day-only"></div>
   <div id="wallet" class="day-only"></div>
   <div id="vignette" class="night-only"></div>

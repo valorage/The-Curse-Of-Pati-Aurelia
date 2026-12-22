@@ -11,6 +11,7 @@ import { Player } from './player.js';
 import { Entity } from './entity.js';
 import { Comic, STORY, buildPage } from './comic.js';
 import { DayService } from './day.js';
+import { Minimap, ENTITY_STATUS, legendHTML } from './minimap.js';
 
 const $ = id => document.getElementById(id);
 const F = CONFIG.floorY;
@@ -38,7 +39,7 @@ addEventListener('resize', () => {
 
 const audio = new GameAudio();
 let world, player, entity, comic, assets, day;
-let phase = 'day';
+let phase = 'day', minimap = null, mapOpen = false, hudT = 0;
 let state = 'loading';
 
 // ---------- boot ----------
@@ -49,6 +50,7 @@ let state = 'loading';
     $('load-text').textContent = 'Lighting the candles…';
     await new Promise(r => setTimeout(r, 30));
     world = new World(scene, assets.restaurant);
+    minimap = new Minimap(world);
     player = new Player(scene, assets.chef, world, audio);
     entity = new Entity(scene, assets.entity, world, audio);
     entity.onEvent = e => { if (e === 'chase') flashMsg('It has seen you. RUN!', 2.5); if (e === 'banished') { stats.banished++; flashMsg('The light burns it. It retreats into the dark…', 3); } };
@@ -81,7 +83,7 @@ $('opt-sens').oninput = e => { settings.sensitivity = +e.target.value; settings.
 $('opt-vol').oninput = e => { settings.volume = +e.target.value; audio.setVolume(settings.volume); settings.save(); };
 $('opt-glow').onchange = e => { settings.glow = e.target.checked; settings.save(); };
 
-function toTitle() { state = 'title'; audio.stopAmbience(); audio.stopMusic(); day?.end(); $('fade').classList.remove('on'); $('hud').classList.add('hidden'); $('click-lock').classList.add('hidden'); document.exitPointerLock?.(); player.model.visible = false; entity.model.visible = false; world.setNight(); show('title'); }
+function toTitle() { state = 'title'; toggleMap(false); audio.stopAmbience(); audio.stopMusic(); day?.end(); $('fade').classList.remove('on'); $('hud').classList.add('hidden'); $('click-lock').classList.add('hidden'); document.exitPointerLock?.(); player.model.visible = false; entity.model.visible = false; world.setNight(); show('title'); }
 
 // ---------- comic ----------
 let comicPage = 0, comicSteps = [], comicStep = 0;
@@ -110,6 +112,8 @@ const KEYS = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', Ar
 addEventListener('keydown', e => {
   if (state === 'comic' && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); advanceComic(); return; }
   if (state !== 'play') return;
+  if (e.code === 'KeyM' && !e.repeat) { toggleMap(); return; }
+  if (mapOpen && e.code === 'Escape') { toggleMap(false); return; }
   if (KEYS[e.code]) { input[KEYS[e.code]] = 1; e.preventDefault(); }
   if (e.code === 'KeyF' && !e.repeat) { if (phase === 'night') player.toggleFlash(); else flashMsg('No need for a flashlight in daylight.', 1.5); }
   if (e.code === 'KeyE' && !e.repeat) interact();
@@ -133,11 +137,57 @@ addEventListener('mousemove', e => {
   player.pitch = THREE.MathUtils.clamp(player.pitch + e.movementY * s, -0.9, 0.55);
 });
 
-function pause() { if (state !== 'play') return; state = 'paused'; show('pause'); document.exitPointerLock?.(); }
+function pause() { if (state !== 'play') return; toggleMap(false); state = 'paused'; show('pause'); document.exitPointerLock?.(); }
 function resume() { show(null); state = 'play'; $('click-lock').classList.remove('hidden'); }
 
 // ---------- HUD ----------
 let msgTimer = 0;
+function toggleMap(open = !mapOpen) {
+  mapOpen = open; $('bigmap').classList.toggle('hidden', !open);
+  if (open) { $('bigmap-legend').innerHTML = legendHTML(phase); $('bigmap-sub').textContent = phase === 'night' ? 'at night' : 'restaurant floor'; }
+}
+const KEYS_DAY = '<b>WASD</b> move · <b>Shift</b> run · <b>E</b> take order / cook / serve · <b>M</b> map · <b>Esc</b> pause';
+const KEYS_NIGHT = '<b>WASD</b> move · <b>Shift</b> run · <b>C</b> crouch · <b>F</b> flashlight · <b>E</b> hide / pick up · <b>Space</b> hold breath · <b>M</b> map';
+function camHeading() { const v = new THREE.Vector3(); camera.getWorldDirection(v); const l = Math.hypot(v.x, v.z) || 1; return [v.x / l, v.z / l]; }
+function relArrow(h, from, to) {   // arrow pointing at a target, relative to where the camera looks
+  const tx = to.x - from.x, tz = to.z - from.z, l = Math.hypot(tx, tz) || 1;
+  const a = Math.atan2(h[0] * tz / l - h[1] * tx / l, h[0] * tx / l + h[1] * tz / l);
+  return `<span class="arr" style="transform:rotate(${a.toFixed(2)}rad)">▲</span>`;
+}
+// minimap, meters and the night intel panel (runs every rendered frame while playing)
+function updateHUD(dt) {
+  if (!minimap) return;
+  const heading = camHeading(), night = phase === 'night';
+  let closestHide = null, hd = 1e9, closestBat = null, bd = 1e9, seen = false;
+  if (night) {
+    for (const s of world.hideSpots) { const d = s.at.distanceTo(player.pos); if (d < hd) { hd = d; closestHide = s; } }
+    for (const b of batteries.items) { const d = b.pos.distanceTo(player.pos); if (d < bd) { bd = d; closestBat = b; } }
+    if (entity.active && entity.model.visible) {
+      const d = entity.pos.distanceTo(player.pos);
+      seen = entity.state === 'chase' || (d < 18 && world.lineOfSight(entity.pos.clone().setY(entity.pos.y + 1.4), player.pos.clone().setY(player.pos.y + 1.4)));
+    }
+  }
+  const info = { phase, player, heading, day, entity, batteries: batteries.items, nearestHide: closestHide, entitySeen: seen };
+  minimap.draw($('minimap'), info, dt);
+  if (mapOpen) minimap.draw($('bigmap-c'), { ...info, big: true }, 0);
+  hudT -= dt; if (hudT > 0) return; hudT = 0.12;
+  $('keys').innerHTML = night ? KEYS_NIGHT : KEYS_DAY;
+  $('v-stamina').textContent = player.exhausted ? 'Out of breath' : `${Math.round(player.stamina * 100)}%`;
+  if (!night) return;
+  const bat = Math.round(player.battery * 100);
+  $('v-battery').textContent = `${bat}% · ${player.flashOn ? 'ON' : 'OFF'}`;
+  $('m-battery').parentElement.parentElement.classList.toggle('low', player.battery < 0.15);
+  $('v-fear').textContent = fear < 0.25 ? 'Calm' : fear < 0.5 ? 'Uneasy' : fear < 0.8 ? 'Scared' : 'TERRIFIED';
+  const [txt, col] = ENTITY_STATUS[entity.state] || ENTITY_STATUS.roam;
+  const hideName = s => s.name.replace(/^(the|in the|behind the|under the) /, '');
+  $('intel').innerHTML = `
+    <div class="row"><span class="k">THE ENTITY</span><span class="v ${entity.state === 'chase' ? 'danger' : ''}" style="color:${col}">${txt}</span></div>
+    ${seen ? `<div class="row"><span class="k">DISTANCE</span><span class="v" style="color:#ff7a6a">${entity.pos.distanceTo(player.pos).toFixed(0)} m away</span></div>` : ''}
+    <div class="row"><span class="k">HIDE</span><span class="v">${player.hidden ? `Hiding ${player.hidden.name}` : closestHide ? `${relArrow(heading, player.pos, closestHide.at)} ${hideName(closestHide)} · ${hd.toFixed(0)} m` : '–'}</span></div>
+    <div class="row"><span class="k">BATTERY</span><span class="v">${closestBat ? `${relArrow(heading, player.pos, closestBat.pos)} nearest · ${bd.toFixed(0)} m` : 'none left nearby'}</span></div>
+    <div class="row"><span class="k">FOUND</span><span class="v">${stats.batteries} batteries · drove it back ${stats.banished}×</span></div>`;
+}
+
 function flashMsg(t, secs = 3) { $('msg').textContent = t; $('msg').classList.add('show'); msgTimer = secs; }
 function clockText(p) {
   const mins = Math.floor(p * 360), h = Math.floor(mins / 60), m = mins % 60;
@@ -201,6 +251,7 @@ function startGame() {
 
 // 11 PM: the last guest leaves and the night begins
 function beginClosing() {
+  toggleMap(false);
   state = 'closing'; closingT = 0;
   day.end(); audio.stopMusic();
   $('fade-text').innerHTML = '11:00 PM. The last guest leaves.<br>The boss locks the front door from the outside.<br><br><i>“Don’t leave before sunrise, Leonardo. Whatever you hear.”</i>';
@@ -248,7 +299,7 @@ function loop() {
   requestAnimationFrame(loop);
   const dt = Math.min(clock.getDelta(), 0.05);
   if (!world) return;
-  if (state === 'play') tick(dt);
+  if (state === 'play') { tick(dt); if (state === 'play') updateHUD(dt); }
   else if (state === 'jumpscare') jumpscare(dt);
   else if (state === 'dawn') dawn(dt);
   else if (state === 'closing') closing(dt);
@@ -354,6 +405,7 @@ function nightTick(dt) {
 // ---------- caught ----------
 let caughtAt = '';
 function startJumpscare(progress) {
+  toggleMap(false);
   state = 'jumpscare'; jumpT = 0; caughtAt = clockText(progress);
   player.hidden = null; player.flashOn = false;
   audio.scream(); audio.stopAmbience();
@@ -391,7 +443,7 @@ function dawn(dt) {
   player.update(dt, { f: 0, b: 0, l: 0, r: 0 }, camera);
   if (!player.hidden) player.placeCamera(camera, dt);
   if (dawnT > 7) {
-    state = 'victory'; audio.stopAmbience(); $('hud').classList.add('hidden'); document.exitPointerLock?.();
+    state = 'victory'; toggleMap(false); audio.stopAmbience(); $('hud').classList.add('hidden'); document.exitPointerLock?.();
     const v = { ...comic.renderVictory(), p5: comic.images?.p5 || comic.render().p5 };
     const P = CONFIG.pay, wage = P.usualDaily * P.multiplier, bonus = day.rating >= 4 ? P.ratingBonus : 0, tips = day.tips, total = wage + bonus + tips;
     const debtLeft = Math.max(0, P.debt - total);
@@ -424,5 +476,5 @@ window.__game = {
   advanceComic, enterHide: i => enterHide(world.hideSpots[i]), interact,
   // run the simulation without rendering (for headless tests)
   simulate(seconds, keys = {}) { Object.assign(input, keys); const n = Math.round(seconds / 0.05); for (let i = 0; i < n; i++) { if (state === 'play') tick(0.05); else if (state === 'jumpscare') jumpscare(0.05); else if (state === 'dawn') dawn(0.05); else if (state === 'closing') closing(0.05); else break; } for (const k in keys) input[k] = 0; return state; },
-  get fear() { return fear; }, stats,
+  get fear() { return fear; }, stats, updateHUD, toggleMap,
 };

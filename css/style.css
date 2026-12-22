@@ -55,8 +55,8 @@ button.big { font-size: 20px; padding: 14px 30px; border-color: var(--gold); }
 #hud { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
 #clock { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); text-align: center; }
 #clock-time { font: 700 28px "Cinzel", serif; color: var(--gold); text-shadow: 0 2px 8px #000; }
-.night { width: 220px; height: 4px; background: rgba(255, 255, 255, .15); margin-top: 6px; border-radius: 2px; overflow: hidden; }
-.night i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #3a4a8a, #ffb35c); }
+.timebar { width: 220px; height: 4px; background: rgba(255, 255, 255, .15); margin-top: 6px; border-radius: 2px; overflow: hidden; }
+.timebar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #3a4a8a, #ffb35c); }
 #msg { position: absolute; top: 90px; width: 100%; text-align: center; font: 700 22px "Comic Neue"; text-shadow: 0 2px 8px #000; opacity: 0; transition: opacity .6s; }
 #msg.show { opacity: 1; }
 #prompt { position: absolute; bottom: 140px; width: 100%; text-align: center; font: 700 20px "Comic Neue"; text-shadow: 0 2px 6px #000; }
@@ -92,3 +92,34 @@ button.big { font-size: 20px; padding: 14px 30px; border-color: var(--gold); }
 .slip .row { display: flex; justify-content: space-between; gap: 24px; }
 .slip .tot { border-top: 2px solid #111; margin-top: 6px; padding-top: 6px; font-size: 20px; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* ---------- minimap & night intel ---------- */
+#mapbox { position: absolute; right: 18px; top: 18px; width: min(22vw, 230px); }
+#minimap { display: block; width: 100%; aspect-ratio: 1; border-radius: 12px; background: rgba(8, 6, 5, .82); border: 2px solid #7a5a2e; box-shadow: 0 4px 18px rgba(0,0,0,.6); }
+#mapbox .hint { display: block; text-align: right; margin-top: 3px; font-size: 11px; opacity: .75; text-shadow: 0 1px 3px #000; }
+#orders { top: calc(min(22vw, 230px) + 44px); max-height: calc(100vh - min(22vw, 230px) - 120px); overflow: auto; width: min(22vw, 230px); padding: 8px 11px; font-size: 13px; }
+#intel { position: absolute; right: 18px; top: calc(min(22vw, 230px) + 44px); width: min(22vw, 230px); background: rgba(8, 6, 5, .82); border: 1.5px solid #5a3a2a; border-radius: 10px; padding: 9px 12px; font-size: 13px; display: flex; flex-direction: column; gap: 7px; }
+#intel .row { display: flex; align-items: center; gap: 8px; }
+#intel .k { font: 700 9.5px "Cinzel", serif; letter-spacing: .04em; opacity: .7; width: 70px; white-space: nowrap; flex: none; }
+#intel .v { flex: 1; font-weight: 700; }
+#intel .arr { display: inline-block; width: 18px; text-align: center; font-size: 14px; color: #8dffaa; }
+#intel .danger { animation: blink .5s steps(2) infinite; }
+@keyframes blink { 50% { opacity: .35; } }
+.meter b { font-size: 12px; min-width: 70px; opacity: .9; }
+.meter.low i { background: #d2452a !important; animation: blink .6s steps(2) infinite; }
+#keys { position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%); font-size: 12.5px; opacity: .85; text-shadow: 0 1px 4px #000; white-space: nowrap; }
+#keys b { display: inline-block; padding: 0 5px; margin: 0 2px; border: 1px solid rgba(255,255,255,.45); border-radius: 4px; font-size: 11px; background: rgba(0,0,0,.35); }
+#bigmap { position: fixed; inset: 0; z-index: 8; display: grid; place-items: center; background: rgba(0, 0, 0, .6); pointer-events: none; }
+#bigmap.hidden { display: none; }
+#bigmap .card { background: #120d0a; border: 2px solid #7a5a2e; border-radius: 16px; padding: 14px 18px 12px; box-shadow: 0 10px 40px #000; text-align: center; }
+#bigmap h2 { margin: 0 0 8px; font: 700 22px "Cinzel", serif; color: var(--gold); }
+#bigmap h2 small { font: 400 14px "Comic Neue"; color: #f3e6c8; opacity: .75; margin-left: 8px; }
+#bigmap-c { width: min(78vh, 82vw); aspect-ratio: 1; display: block; border-radius: 10px; background: #080605; }
+#bigmap .legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px; max-width: min(78vh, 82vw); margin-top: 10px; font-size: 13px; }
+#bigmap .legend span { display: inline-flex; align-items: center; gap: 6px; }
+#bigmap .close { margin: 8px 0 0; font-size: 12px; opacity: .65; }
+.sw { display: inline-block; width: 11px; height: 11px; border-radius: 50%; border: 1px solid #000; }
+.sw.sq { border-radius: 2px; }
+.sw.bat { width: 7px; height: 12px; border-radius: 1px; }
+.sw.arrow { width: 0; height: 0; border-radius: 0; border: 0; border-left: 7px solid transparent; border-right: 7px solid transparent; border-bottom: 13px solid #fff; background: none !important; }
+@media (max-width: 760px) { #keys { display: none; } }

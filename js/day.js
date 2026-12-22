@@ -16,7 +16,7 @@ export const MENU = {
 };
 const DISHES = Object.keys(MENU);
 // cooking stations in the kitchen (where Leonardo stands to use them)
-const STATIONS = {
+export const STATIONS = {
   fryer: { label: 'Fryer', at: [-18.95, 11.6], top: [-19.9, F + 0.95, 11.6] },
   grill: { label: 'Char grill', at: [-18.95, 12.55], top: [-19.9, F + 0.95, 12.55] },
   stove: { label: 'Stove', at: [-18.95, 13.5], top: [-19.9, F + 0.95, 13.5] },
@@ -24,7 +24,7 @@ const STATIONS = {
   oven: { label: 'Oven', at: [-18.95, 15.4], top: [-19.5, F + 0.55, 15.4] },
   prep: { label: 'Prep island', at: [-16.35, 13.4], top: [-17.6, F + 0.95, 13.4] },
 };
-const BIN = new THREE.Vector3(-14.3, F, 15.0);
+export const BIN = new THREE.Vector3(-14.3, F, 15.0);
 
 const PALETTE = {
   jacket: ['#2b3a55', '#5a1f2b', '#2f4a3a', '#6b5a3a', '#1d1d22', '#7a3f5a', '#3a4f6b', '#8a6a4a', '#c9b48a', '#4a2a5a'],
